@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Mason AI
 
-## Getting Started
+A lean, secure, personal AI agent on Telegram — powered by Gemini.
 
-First, run the development server:
+## Quick Start
+
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Configure environment
+
+```bash
+cp .env.example .env
+```
+
+Fill in your `.env`:
+
+| Variable | Where to get it |
+|----------|----------------|
+| `TELEGRAM_BOT_TOKEN` | Message [@BotFather](https://t.me/BotFather) on Telegram |
+| `GEMINI_API_KEY` | [aistudio.google.com](https://aistudio.google.com) |
+| `ALLOWED_USER_IDS` | Message [@userinfobot](https://t.me/userinfobot) to get your ID |
+
+### 3. Run
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+You should see:
+```
+✅ Mason AI is online — listening for messages...
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Commands
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | Description |
+|---------|-------------|
+| `/start` | Welcome message |
+| `/clear` | Clear conversation history |
 
-## Learn More
+## Architecture (Level 1)
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/
+├── index.ts          # Entry point — starts the bot
+├── config.ts         # Loads & validates .env
+├── bot.ts            # Telegram bot + user whitelist
+├── agent.ts          # Agentic tool loop (Gemini)
+├── types.ts          # Shared TypeScript types
+└── tools/
+    ├── index.ts      # Tool registry
+    └── get-current-time.ts  # Demo tool
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Security
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **User ID whitelist** — only your Telegram ID can interact
+- **No web server** — Telegram long-polling only, no exposed ports
+- **Secrets in `.env`** — never committed to git
+- **Iteration cap** — agent loop limited to 10 tool calls per message

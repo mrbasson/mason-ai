@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+mason.db
+mason.db-shm
+mason.db-wal
+data/
+.git
+.gitignore
+README.md
+*.tsbuildinfo

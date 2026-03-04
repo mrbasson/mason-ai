@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  mason-ai:
+    build: .
+    container_name: mason-ai
+    restart: always
+    environment:
+      # Database path (inside container)
+      - DB_PATH=/data/mason.db
+      
+      # Core API Keys
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - ALLOWED_USER_IDS=${ALLOWED_USER_IDS}
+      - MODEL=${MODEL:-gemini-2.5-flash}
+      
+      # Integration API Keys
+      - PINECONE_API_KEY=${PINECONE_API_KEY:-}
+      - PINECONE_INDEX=${PINECONE_INDEX:-mason-memory}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - X_API_KEY=${X_API_KEY:-}
+      - X_API_SECRET=${X_API_SECRET:-}
+      - X_ACCESS_TOKEN=${X_ACCESS_TOKEN:-}
+      - X_ACCESS_SECRET=${X_ACCESS_SECRET:-}
+      
+      # MCP Servers to run (JSON array string or comma separated)
+      # e.g. ["npx", "-y", "@modelcontextprotocol/server-filesystem", "/data"]
+      - MCP_SERVERS=[{"command":"npx","args":["-y","@modelcontextprotocol/server-filesystem","/data"]}]
+      
+    volumes:
+      # Mount the local ./data directory to /data inside the container
+      # This ensures the SQLite database persists across container restarts
+      - ./data:/data
+    
+    # Optional: if you add webhooks later
+    # ports:
+    #   - "3000:3000"
