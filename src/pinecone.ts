@@ -18,7 +18,7 @@ const index = pc.Index(config.pineconeIndex);
 export async function getEmbedding(text: string): Promise<number[]> {
     try {
         const response = await ai.models.embedContent({
-            model: "text-embedding-004",
+            model: "gemini-embedding-001",
             contents: text,
         });
 

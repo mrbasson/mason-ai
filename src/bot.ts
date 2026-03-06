@@ -153,7 +153,7 @@ bot.on("message:text", async (ctx) => {
     } catch (err: any) {
         console.error("❌ Agent error:", err);
         const errorMessage = err instanceof Error ? err.message : String(err);
-        await ctx.reply(`❌ **Agent Error:**\n\n${errorMessage}`, { parse_mode: "Markdown" });
+        await ctx.reply(`❌ Agent Error:\n\n${errorMessage}`);
     }
 });
 
