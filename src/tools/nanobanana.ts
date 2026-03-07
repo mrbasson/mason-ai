@@ -1,4 +1,4 @@
-import { ai } from "../agent.js";
+import { openaiClient } from "../agent.js";
 import { writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -6,12 +6,12 @@ import type { ToolDefinition } from "../types.js";
 
 /**
  * Nano Banana Image Generation Tool.
- * Uses Gemini's Imagen model to generate images from text prompts.
+ * Uses OpenAI DALL-E 3 to generate images from text prompts.
  */
 export const imageGenerationTool: ToolDefinition = {
     name: "generate_image",
     description:
-        "Generates a high-quality image based on a text prompt using Nano Banana (Imagen). " +
+        "Generates a high-quality image based on a text prompt using DALL-E 3. " +
         "Returns the local file path to the generated image. Use this tool when the user asks to create, draft, or generate an image.",
     inputSchema: {
         type: "object",
@@ -29,25 +29,19 @@ export const imageGenerationTool: ToolDefinition = {
         try {
             console.log(`🎨 Generating image with prompt: "${prompt}"...`);
 
-            // Use the Vertex AI SDK pattern found in agent.ts
-            const result = await ai.models.generateContent({
-                model: "imagen-3.0-generate-001",
-                contents: [{ role: "user", parts: [{ text: prompt }] }],
+            const response = await openaiClient.images.generate({
+                model: "dall-e-3",
+                prompt: prompt,
+                n: 1,
+                size: "1024x1024",
+                response_format: "b64_json",
             });
-            // In this SDK (Vertex AI for Node), the result contains candidates directly
-            const response = result;
 
-            const candidate = response.candidates?.[0];
-            const part = candidate?.content?.parts?.[0];
-
-            if (!part || !part.inlineData || !part.inlineData.data) {
-                // If there's no image data, check for text (which might be an error message)
-                const textPart = candidate?.content?.parts?.find(p => p.text);
-                const errorMsg = textPart?.text || "No image data or error details returned from the model.";
-                throw new Error(errorMsg);
+            const base64Data = response.data?.[0]?.b64_json;
+            if (!base64Data) {
+                throw new Error("No image data returned from OpenAI.");
             }
 
-            const base64Data = part.inlineData.data;
             const buffer = Buffer.from(base64Data, "base64");
 
             const filename = `image_${Date.now()}_${randomUUID().slice(0, 8)}.png`;

@@ -46,9 +46,9 @@ function parseUserIds(raw: string): number[] {
 
 export const config: Config = {
     telegramBotToken: requireEnv("TELEGRAM_BOT_TOKEN"),
-    geminiApiKey: requireEnv("GEMINI_API_KEY"),
+    geminiApiKey: process.env.GEMINI_API_KEY ?? "",
     allowedUserIds: parseUserIds(requireEnv("ALLOWED_USER_IDS")),
-    model: process.env.MODEL ?? "gemini-2.0-flash-001",
+    model: process.env.MODEL ?? "gpt-4o-mini",
     maxIterations: Number(process.env.MAX_ITERATIONS ?? "10"),
     pineconeApiKey: requireEnv("PINECONE_API_KEY"),
     pineconeIndex: process.env.PINECONE_INDEX ?? "mason-memory",

@@ -1,9 +1,9 @@
 import { Pinecone } from "@pinecone-database/pinecone";
-import { GoogleGenAI } from "@google/genai";
+import OpenAI from "openai";
 import { config } from "./config.js";
 
-// Initialize Gemini for embeddings
-const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
+// Initialize OpenAI for embeddings
+const openaiClient = new OpenAI({ apiKey: config.openaiApiKey });
 
 // Initialize Pinecone
 const pc = new Pinecone({
@@ -13,19 +13,20 @@ const pc = new Pinecone({
 const index = pc.Index(config.pineconeIndex);
 
 /**
- * Get embedding vector for a given text using Gemini's text-embedding-004 model.
+ * Get embedding vector for a given text using OpenAI's text-embedding-3-small model.
  */
 export async function getEmbedding(text: string): Promise<number[]> {
     try {
-        const response = await ai.models.embedContent({
-            model: "gemini-embedding-001",
-            contents: text,
+        const response = await openaiClient.embeddings.create({
+            model: "text-embedding-3-small",
+            input: text,
+            dimensions: 768, // Matching legacy Gemini embedding length
         });
 
         // The response contains the embeddings array. We extract the values.
-        const values = response.embeddings?.[0]?.values;
+        const values = response.data?.[0]?.embedding;
         if (!values) {
-            throw new Error("No embedding values returned from Gemini.");
+            throw new Error("No embedding values returned from OpenAI.");
         }
         return values;
     } catch (error) {

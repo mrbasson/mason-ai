@@ -1,12 +1,12 @@
-import { GoogleGenAI, Type } from "@google/genai";
-import type { Content, FunctionCall, FunctionDeclaration } from "@google/genai";
+import OpenAI from "openai";
+import type { ChatCompletionMessageParam, ChatCompletionTool } from "openai/resources/index.js";
 import { config } from "./config.js";
 import { tools, toolMap } from "./tools/index.js";
 import { searchMemories, getMemoryCount } from "./memory.js";
 import { searchConversations, searchKnowledge, upsertConversation } from "./pinecone.js";
 import type { ConversationMessage } from "./types.js";
 
-export const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
+export const openaiClient = new OpenAI({ apiKey: config.openaiApiKey });
 
 /**
  * Build the system prompt with memory context injected.
@@ -88,45 +88,34 @@ async function getMemoryContext(userMessage: string, userId: number): Promise<st
 }
 
 /**
- * Convert our tool definitions to Gemini's function declaration format.
+ * Convert our tool definitions to OpenAI's function declaration format.
  */
-function getGeminiFunctionDeclarations(): FunctionDeclaration[] {
+function getOpenAIFunctionDeclarations(): ChatCompletionTool[] {
     return tools.map((t) => ({
-        name: t.name,
-        description: t.description,
-        parameters: {
-            type: Type.OBJECT,
-            properties: Object.fromEntries(
-                Object.entries(t.inputSchema.properties).map(([key, prop]) => [
-                    key,
-                    {
-                        type: prop.type.toUpperCase() as Type,
-                        description: prop.description,
-                        ...(prop.enum ? { enum: prop.enum } : {}),
-                    },
-                ])
-            ),
-            required: t.inputSchema.required ?? [],
-        },
+        type: "function",
+        function: {
+            name: t.name,
+            description: t.description,
+            parameters: t.inputSchema as any,
+        }
     }));
 }
 
 /**
- * Convert our conversation history to Gemini's Content format.
+ * Convert our conversation history to OpenAI's Messages format.
  */
-function toGeminiContents(history: ConversationMessage[]): Content[] {
-    return history.map((msg) => ({
-        role: msg.role,
-        parts: msg.parts,
-    }));
+function toOpenAIMessages(history: ConversationMessage[]): ChatCompletionMessageParam[] {
+    return history.map((msg) => {
+        const textPart = msg.parts.find(p => "text" in p) as { text: string } | undefined;
+        return {
+            role: msg.role === "model" ? "assistant" : "user",
+            content: textPart?.text || "",
+        };
+    });
 }
 
 /**
  * Run the agentic tool loop.
- *
- * Sends the user's message to Gemini with function declarations.
- * If Gemini returns functionCall parts, executes them and feeds results back.
- * Loops until Gemini returns a text response or we hit maxIterations.
  */
 export async function runAgentLoop(
     userMessage: string,
@@ -138,33 +127,36 @@ export async function runAgentLoop(
     const systemPrompt = buildSystemPrompt(memoryContext);
 
     // Build conversation contents for the API call
-    const contents: Content[] = [
-        ...toGeminiContents(history),
-        { role: "user", parts: [{ text: userMessage }] },
+    const openaiMessages: ChatCompletionMessageParam[] = [
+        { role: "system", content: systemPrompt },
+        ...toOpenAIMessages(history),
+        { role: "user", content: userMessage }
     ];
 
-    const functionDeclarations = getGeminiFunctionDeclarations();
+    const toolsConfig = getOpenAIFunctionDeclarations();
 
     let iterations = 0;
 
     while (iterations < config.maxIterations) {
         iterations++;
 
-        const response = await ai.models.generateContent({
-            model: config.model,
-            contents,
-            config: {
-                systemInstruction: systemPrompt,
-                tools: [{ functionDeclarations }],
-            },
+        // Handle case where user still has gemini configured in env or default
+        let modelParam = config.model;
+        if (modelParam.startsWith("gemini")) {
+            modelParam = "gpt-4o-mini";
+        }
+
+        const response = await openaiClient.chat.completions.create({
+            model: modelParam,
+            messages: openaiMessages,
+            tools: toolsConfig.length > 0 ? toolsConfig : undefined,
         });
 
-        // Check if Gemini wants to call functions
-        const functionCalls: FunctionCall[] = response.functionCalls ?? [];
+        const choice = response.choices[0].message;
 
-        if (functionCalls.length === 0) {
+        if (!choice.tool_calls || choice.tool_calls.length === 0) {
             // No function calls — extract final text
-            const reply = response.text ?? "(no response)";
+            const reply = choice.content ?? "(no response)";
 
             // Update history
             const updatedHistory: ConversationMessage[] = [
@@ -184,49 +176,37 @@ export async function runAgentLoop(
             return { reply, updatedHistory };
         }
 
-        // Gemini wants to call functions — execute them
-        if (response.candidates?.[0]?.content) {
-            contents.push(response.candidates[0].content);
-        }
+        // OpenAI wants to call functions — execute them
+        openaiMessages.push(choice);
 
-        // Execute each function and build functionResponse parts
-        const functionResponseParts: Array<{
-            functionResponse: { name: string; response: Record<string, unknown> };
-        }> = [];
-
-        for (const fc of functionCalls) {
-            const name = fc.name ?? "";
+        for (const rawTc of choice.tool_calls) {
+            const tc = rawTc as any;
+            const name = tc.function.name;
             const tool = toolMap.get(name);
             let result: string;
 
-            if (!tool) {
-                result = JSON.stringify({ error: `Unknown tool: ${name}` });
-                console.warn(`⚠️  Unknown tool requested: ${name}`);
-            } else {
-                try {
+            try {
+                const args = tc.function.arguments ? JSON.parse(tc.function.arguments) : {};
+                if (!tool) {
+                    result = JSON.stringify({ error: `Unknown tool: ${name}` });
+                    console.warn(`⚠️  Unknown tool requested: ${name}`);
+                } else {
                     console.log(`🔧 Executing tool: ${tool.name}`);
-                    result = await tool.execute(
-                        (fc.args as Record<string, unknown>) ?? {}
-                    );
-                } catch (err) {
-                    result = JSON.stringify({
-                        error: `Tool execution failed: ${err instanceof Error ? err.message : String(err)}`,
-                    });
-                    console.error(`❌ Tool ${tool.name} failed:`, err);
+                    result = await tool.execute(args);
                 }
+            } catch (err) {
+                result = JSON.stringify({
+                    error: `Tool execution failed: ${err instanceof Error ? err.message : String(err)}`,
+                });
+                console.error(`❌ Tool ${name} failed:`, err);
             }
 
-            functionResponseParts.push({
-                functionResponse: {
-                    name,
-                    response: JSON.parse(result),
-                    id: fc.id // Required in newer Gemini versions to map responses back to requests
-                } as any,
+            openaiMessages.push({
+                role: "tool",
+                tool_call_id: tc.id,
+                content: result,
             });
         }
-
-        // Feed function results back to Gemini
-        contents.push({ role: "user", parts: functionResponseParts });
     }
 
     // Safety limit reached
