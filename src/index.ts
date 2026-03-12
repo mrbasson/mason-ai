@@ -2,6 +2,7 @@ import { config } from "./config.js";
 import { bot } from "./bot.js";
 import { initializeMcpTools, closeMcpClients } from "./mcp.js";
 import { addTools } from "./tools/index.js";
+import { startEmailPoller } from "./email-poller.js";
 
 async function main() {
     console.log("──────────────────────────────────────");
@@ -27,6 +28,8 @@ async function main() {
     bot.start({
         onStart: () => {
             console.log("✅ Mason AI is online — listening for messages...");
+            // Start background email inbox monitor (only if IMAP is configured)
+            startEmailPoller(bot);
         },
     });
 }

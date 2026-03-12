@@ -4,9 +4,10 @@ import { memorySaveTool } from "./memory-save.js";
 import { memorySearchTool } from "./memory-search.js";
 import { memoryListTool } from "./memory-list.js";
 import { ingestKnowledgeTool } from "./knowledge-ingest.js";
-// import { sendEmailTool } from "./gmail.js";
+import { sendEmailTool, checkEmailTool, readEmailTool } from "./email.js";
 import { postTweetTool } from "./x.js";
 import { imageGenerationTool } from "./nanobanana.js";
+import { geminiImageTool } from "./gemini-image.js";
 
 /** All registered tools */
 export const tools: ToolDefinition[] = [
@@ -15,9 +16,12 @@ export const tools: ToolDefinition[] = [
     memorySearchTool,
     memoryListTool,
     ingestKnowledgeTool,
-    // sendEmailTool,
+    sendEmailTool,
+    checkEmailTool,
+    readEmailTool,
     postTweetTool,
     imageGenerationTool,
+    geminiImageTool,
 ];
 
 /** Lookup a tool by name */

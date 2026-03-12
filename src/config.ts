@@ -17,6 +17,16 @@ export interface Config {
     xApiSecret: string;
     xAccessToken: string;
     xAccessSecret: string;
+    // Business email (SMTP + IMAP)
+    emailFrom: string;
+    emailFromName: string;
+    emailSmtpHost: string;
+    emailSmtpPort: number;
+    emailSmtpUser: string;
+    emailSmtpPass: string;
+    emailImapHost: string;
+    emailImapUser: string;
+    emailImapPass: string;
 }
 
 function requireEnv(name: string): string {
@@ -61,4 +71,14 @@ export const config: Config = {
     xApiSecret: process.env.X_API_SECRET ?? "",
     xAccessToken: process.env.X_ACCESS_TOKEN ?? "",
     xAccessSecret: process.env.X_ACCESS_SECRET ?? "",
+    // Business email
+    emailFrom: process.env.EMAIL_FROM ?? "",
+    emailFromName: process.env.EMAIL_FROM_NAME ?? "Mason AI",
+    emailSmtpHost: process.env.EMAIL_SMTP_HOST ?? "",
+    emailSmtpPort: Number(process.env.EMAIL_SMTP_PORT ?? "587"),
+    emailSmtpUser: process.env.EMAIL_SMTP_USER ?? "",
+    emailSmtpPass: process.env.EMAIL_SMTP_PASS ?? "",
+    emailImapHost: process.env.EMAIL_IMAP_HOST ?? "",
+    emailImapUser: process.env.EMAIL_IMAP_USER ?? "",
+    emailImapPass: process.env.EMAIL_IMAP_PASS ?? "",
 };
