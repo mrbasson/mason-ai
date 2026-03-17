@@ -1,7 +1,8 @@
 import { GoogleGenAI } from "@google/genai";
 import { writeFile, mkdir } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
 import { config } from "../config.js";
 import type { ToolDefinition } from "../types.js";
 
@@ -81,8 +82,8 @@ export const geminiImageTool: ToolDefinition = {
             // imageBytes is a base64 string
             const buffer = Buffer.from(imageData as string, "base64");
 
-            // Ensure output directory exists
-            const storageDir = resolve("data/images");
+            // Save to /tmp — writable in all environments including Railway
+            const storageDir = tmpdir();
             await mkdir(storageDir, { recursive: true });
 
             const filename = `gemini_${Date.now()}_${randomUUID().slice(0, 8)}.png`;

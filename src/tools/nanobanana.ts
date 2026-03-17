@@ -1,7 +1,8 @@
 import { openaiClient } from "../agent.js";
-import { writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { writeFile, mkdir } from "node:fs/promises";
+import { join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
 import type { ToolDefinition } from "../types.js";
 
 /**
@@ -45,9 +46,10 @@ export const imageGenerationTool: ToolDefinition = {
             const buffer = Buffer.from(base64Data, "base64");
 
             const filename = `image_${Date.now()}_${randomUUID().slice(0, 8)}.png`;
-            const storageDir = resolve("data/images");
+            const storageDir = tmpdir(); // /tmp — writable in all environments including Railway
             const filepath = join(storageDir, filename);
 
+            await mkdir(storageDir, { recursive: true });
             await writeFile(filepath, buffer);
 
             console.log(`✅ Image saved to: ${filepath}`);
