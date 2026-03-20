@@ -1,6 +1,8 @@
 node_modules
 dist
 .env
+.env.local
+.env.*.local
 mason.db
 mason.db-shm
 mason.db-wal
@@ -9,3 +11,11 @@ data/
 .gitignore
 README.md
 *.tsbuildinfo
+docker-compose.yml
+generate_gmail_token.ts
+list_models.ts
+test-pinecone.ts
+test_agent.ts
+test_telegram_voice.ts
+test_voice.ts
+test_x_api.ts
