@@ -67,6 +67,59 @@ bot.command("memories", async (ctx) => {
     }
 });
 
+// Handle photo messages (e.g. YouTube thumbnail screenshots)
+bot.on("message:photo", async (ctx) => {
+    const userId = ctx.from.id;
+    const caption = ctx.message.caption ?? "";
+
+    await ctx.replyWithChatAction("typing");
+
+    try {
+        // Telegram provides photos in multiple sizes — take the largest (last in array)
+        const photos = ctx.message.photo;
+        const bestPhoto = photos[photos.length - 1];
+
+        // Get the download URL for this file
+        const file = await ctx.api.getFile(bestPhoto.file_id);
+        const fileUrl = `https://api.telegram.org/file/bot${config.telegramBotToken}/${file.file_path}`;
+
+        // Download the image bytes and encode as base64
+        const response = await fetch(fileUrl);
+        if (!response.ok) {
+            throw new Error(`Failed to download photo: ${response.statusText}`);
+        }
+        const buffer = Buffer.from(await response.arrayBuffer());
+        const imageBase64 = buffer.toString("base64");
+
+        // Determine MIME type from file extension (Telegram photos are always JPEG)
+        const filePath = file.file_path ?? "";
+        const imageMimeType = filePath.endsWith(".png") ? "image/png" : "image/jpeg";
+
+        // Use caption as the user message (or a default prompt)
+        const userMessage = caption.trim() || "Please analyse this image.";
+
+        console.log(`📸 Photo received from user ${userId} (${bestPhoto.width}x${bestPhoto.height}), caption: "${userMessage}"`);
+
+        const history = loadHistory(userId);
+        const { reply, updatedHistory } = await runAgentLoop(
+            userMessage,
+            history,
+            userId,
+            imageBase64,
+            imageMimeType
+        );
+
+        saveHistory(userId, updatedHistory);
+        saveConversationTurn(userId, "user", `[Photo] ${userMessage}`);
+        saveConversationTurn(userId, "model", reply);
+
+        await ctx.reply(reply);
+    } catch (err: any) {
+        console.error("❌ Photo processing error:", err);
+        await ctx.reply(`Sorry, I had trouble processing that image. Error: ${err?.message || String(err)}`);
+    }
+});
+
 // Handle voice and audio messages
 bot.on(["message:voice", "message:audio"], async (ctx) => {
     const userId = ctx.from.id;

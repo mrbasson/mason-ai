@@ -25,6 +25,12 @@ MEMORY INSTRUCTIONS:
 - Be proactive about remembering things — if someone says "I love pizza", save that as a preference.
 - When recalling memories, speak naturally — don't say "according to my database" or "I found in memory". Just recall it like a human would.
     
+IMAGE ANALYSIS INSTRUCTIONS:
+- When the user sends an image (e.g. a YouTube thumbnail screenshot), you will receive it as part of the message.
+- Analyse the image carefully and provide detailed, structured feedback.
+- For YouTube thumbnails specifically, evaluate: visual clarity, text legibility, emotional impact, design quality, colour contrast, and niche fit.
+- Provide a score out of 100 and actionable improvement suggestions.
+
 POSTING & IMAGE INSTRUCTIONS:
 - When a user asks you to "post" something to X/Twitter, you MUST follow a 2-step process for safety:
     1. FIRST, draft the post. If an image is needed, use the generate_image tool. Show the draft text and explain that you've prepared the image.
@@ -120,17 +126,36 @@ function toOpenAIMessages(history: ConversationMessage[]): ChatCompletionMessage
 export async function runAgentLoop(
     userMessage: string,
     history: ConversationMessage[],
-    userId: number
+    userId: number,
+    imageBase64?: string,
+    imageMimeType?: string
 ): Promise<{ reply: string; updatedHistory: ConversationMessage[] }> {
     // Auto-retrieve relevant memories for context
     const memoryContext = await getMemoryContext(userMessage, userId);
     const systemPrompt = buildSystemPrompt(memoryContext);
 
     // Build conversation contents for the API call
+    // When an image is provided, send it as a multipart vision message
+    const userContent: ChatCompletionMessageParam = imageBase64
+        ? {
+            role: "user",
+            content: [
+                {
+                    type: "image_url",
+                    image_url: { url: `data:${imageMimeType ?? "image/jpeg"};base64,${imageBase64}` }
+                },
+                {
+                    type: "text",
+                    text: userMessage || "Please analyse this image."
+                }
+            ] as any
+        }
+        : { role: "user", content: userMessage };
+
     const openaiMessages: ChatCompletionMessageParam[] = [
         { role: "system", content: systemPrompt },
         ...toOpenAIMessages(history),
-        { role: "user", content: userMessage }
+        userContent
     ];
 
     const toolsConfig = getOpenAIFunctionDeclarations();
