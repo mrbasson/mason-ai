@@ -37,7 +37,13 @@ POSTING & IMAGE INSTRUCTIONS:
     2. IMPORTANT: To show the user the generated image on Telegram, your response MUST include the exact tag: [IMAGE_GENERATED:absolute_path_from_tool]. The Telegram bot will use this to display the picture.
     3. Ask the user for approval (e.g., "Does this look good to go ahead?").
     4. DO NOT call the post_tweet tool until the user has given explicit approval (e.g., "Go ahead", "Post it", "Looks good").
-    5. When posting, pass the exact text and the imagePath you saved from the draft step.`;
+    5. When posting, pass the exact text and the imagePath you saved from the draft step.
+
+INVOICE INSTRUCTIONS:
+- When the user asks for an invoice, call the generate_invoice tool.
+- IMPORTANT: After calling generate_invoice, your response MUST include the exact tag from the tool result: [INVOICE_GENERATED:absolute_path]. The Telegram bot uses this tag to automatically send the PDF file to the user.
+- Do NOT describe the file path in plain text — just include the tag and a short friendly confirmation message.`;
+
 
     if (memoryContext) {
         return `${base}\n\nRELEVANT CONTEXT (auto-retrieved):\n${memoryContext}`;

@@ -17,6 +17,7 @@ export interface Config {
     xApiSecret: string;
     xAccessToken: string;
     xAccessSecret: string;
+    invoiceGeneratorApiKey: string;
     // Business email (SMTP + IMAP)
     emailFrom: string;
     emailFromName: string;
@@ -71,6 +72,7 @@ export const config: Config = {
     xApiSecret: process.env.X_API_SECRET ?? "",
     xAccessToken: process.env.X_ACCESS_TOKEN ?? "",
     xAccessSecret: process.env.X_ACCESS_SECRET ?? "",
+    invoiceGeneratorApiKey: process.env.INVOICE_GENERATOR_API_KEY ?? "",
     // Business email
     emailFrom: process.env.EMAIL_FROM ?? "",
     emailFromName: process.env.EMAIL_FROM_NAME ?? "Mason AI",

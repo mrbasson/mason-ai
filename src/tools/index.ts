@@ -7,6 +7,7 @@ import { ingestKnowledgeTool } from "./knowledge-ingest.js";
 import { sendEmailTool, checkEmailTool, readEmailTool } from "./email.js";
 import { postTweetTool } from "./x.js";
 import { imageGenerationTool } from "./nanobanana.js";
+import { generateInvoiceTool } from "./invoice.js";
 
 /** All registered tools */
 export const tools: ToolDefinition[] = [
@@ -20,6 +21,7 @@ export const tools: ToolDefinition[] = [
     readEmailTool,
     postTweetTool,
     imageGenerationTool,
+    generateInvoiceTool,
 ];
 
 /** Lookup a tool by name */

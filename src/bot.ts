@@ -156,7 +156,15 @@ bot.on(["message:voice", "message:audio"], async (ctx) => {
 
         // Check for generated image tags
         const imageMatch = reply.match(/\[IMAGE_GENERATED:(.+?)\]/);
-        if (imageMatch) {
+        const invoiceMatch = reply.match(/\[INVOICE_GENERATED:(.+?)\]/);
+        if (invoiceMatch) {
+            const pdfPath = invoiceMatch[1];
+            const cleanReply = reply.replace(/\[INVOICE_GENERATED:.+?\]/, "").trim();
+            const { InputFile } = await import("grammy");
+            await ctx.replyWithDocument(new InputFile(pdfPath), {
+                caption: cleanReply || "Here is your invoice! 🧾"
+            });
+        } else if (imageMatch) {
             const imagePath = imageMatch[1];
             const cleanReply = reply.replace(/\[IMAGE_GENERATED:.+?\]/, "").trim();
             const { InputFile } = await import("grammy");
@@ -193,7 +201,15 @@ bot.on("message:text", async (ctx) => {
 
         // Check for generated image tags
         const imageMatch = reply.match(/\[IMAGE_GENERATED:(.+?)\]/);
-        if (imageMatch) {
+        const invoiceMatch = reply.match(/\[INVOICE_GENERATED:(.+?)\]/);
+        if (invoiceMatch) {
+            const pdfPath = invoiceMatch[1];
+            const cleanReply = reply.replace(/\[INVOICE_GENERATED:.+?\]/, "").trim();
+            const { InputFile } = await import("grammy");
+            await ctx.replyWithDocument(new InputFile(pdfPath), {
+                caption: cleanReply || "Here is your invoice! 🧾"
+            });
+        } else if (imageMatch) {
             const imagePath = imageMatch[1];
             const cleanReply = reply.replace(/\[IMAGE_GENERATED:.+?\]/, "").trim();
             const { InputFile } = await import("grammy");
