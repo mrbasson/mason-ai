@@ -120,9 +120,9 @@ export const generateInvoiceTool: ToolDefinition = {
                 description: "Optional extra client details (address, VAT number, etc.) to appear below the client name.",
             },
             invoice_number: {
-                type: ["string", "number"],
-                description: "Invoice number (e.g. INV-001). Auto-increments from 1 if omitted.",
-            },
+                type: "string",
+                description: "Invoice number (e.g. INV-001 or a plain number). Auto-increments from 1 if omitted.",
+            } as any,
             date: {
                 type: "string",
                 description: "Invoice date in human-readable format (e.g. '21 Mar 2026'). Defaults to today.",
@@ -133,18 +133,11 @@ export const generateInvoiceTool: ToolDefinition = {
             },
             items: {
                 type: "array",
-                description: "Line items on the invoice.",
-                items: {
-                    type: "object",
-                    properties: {
-                        name: { type: "string", description: "Service or product name." },
-                        quantity: { type: "number", description: "Quantity." },
-                        unit_cost: { type: "number", description: "Unit cost in ZAR (excluding VAT)." },
-                        description: { type: "string", description: "Optional description of the line item." },
-                    },
-                    required: ["name", "quantity", "unit_cost"],
-                },
-            },
+                description:
+                    "Line items on the invoice. Each item is an object with: " +
+                    "name (string, required), quantity (number, required), " +
+                    "unit_cost (number in ZAR, required), description (string, optional).",
+            } as any,
             currency: {
                 type: "string",
                 description: "Currency code (default: 'zar'). E.g. 'usd', 'eur', 'gbp'.",
@@ -186,7 +179,7 @@ export const generateInvoiceTool: ToolDefinition = {
             const pdfBuffer = await callInvoiceApi(payload);
 
             const filePath = generateFilename(
-                args.invoice_number ?? `${Date.now()}`,
+                (args.invoice_number as string | number | undefined) ?? `${Date.now()}`,
             );
             fs.writeFileSync(filePath, pdfBuffer);
 
