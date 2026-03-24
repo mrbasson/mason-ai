@@ -122,7 +122,7 @@ export const generateInvoiceTool: ToolDefinition = {
             invoice_number: {
                 type: "string",
                 description: "Invoice number (e.g. INV-001 or a plain number). Auto-increments from 1 if omitted.",
-            } as any,
+            },
             date: {
                 type: "string",
                 description: "Invoice date in human-readable format (e.g. '21 Mar 2026'). Defaults to today.",
@@ -133,11 +133,18 @@ export const generateInvoiceTool: ToolDefinition = {
             },
             items: {
                 type: "array",
-                description:
-                    "Line items on the invoice. Each item is an object with: " +
-                    "name (string, required), quantity (number, required), " +
-                    "unit_cost (number in ZAR, required), description (string, optional).",
-            } as any,
+                description: "Line items on the invoice.",
+                items: {
+                    type: "object",
+                    properties: {
+                        name: { type: "string", description: "Service or product name." },
+                        quantity: { type: "number", description: "Quantity." },
+                        unit_cost: { type: "number", description: "Unit cost in ZAR (excluding VAT)." },
+                        description: { type: "string", description: "Optional description of the line item." },
+                    },
+                    required: ["name", "quantity", "unit_cost"],
+                },
+            },
             currency: {
                 type: "string",
                 description: "Currency code (default: 'zar'). E.g. 'usd', 'eur', 'gbp'.",

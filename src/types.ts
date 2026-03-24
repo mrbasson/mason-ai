@@ -2,8 +2,13 @@
 
 export interface ToolParameter {
     type: string;
-    description: string;
+    description?: string;
     enum?: string[];
+    /** For type:"array" — describes each element */
+    items?: ToolParameter;
+    /** For type:"object" — nested properties */
+    properties?: Record<string, ToolParameter>;
+    required?: string[];
 }
 
 export interface ToolInputSchema {
